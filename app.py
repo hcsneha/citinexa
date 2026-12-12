@@ -2,164 +2,263 @@
 import streamlit as st
 import pandas as pd
 from pathlib import Path
+from html import escape
+from urllib.parse import urlparse
 
-# ==========================================
-# CITINEXA - INDIA CITIZEN SERVICES
-# ==========================================
+# ---------------- PAGE CONFIG ----------------
 
 st.set_page_config(
-    page_title="CITINEXA | Citizen Services",
+    page_title="CITINEXA | Citizen Service Intelligence",
     page_icon="🌐",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-# ==========================================
-# DESIGN
-# ==========================================
+# ---------------- DESIGN / CSS ----------------
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'DM Sans', sans-serif;
+}
 
 .stApp {
-    background: #F4F7FA;
-    font-family: 'DM Sans', sans-serif;
-    color: #20334A;
+    background: #F5F7FA;
 }
 
-header {visibility:hidden;}
+header[data-testid="stHeader"] {
+    background: transparent;
+}
 
 .block-container {
-    max-width: 1250px;
     padding-top: 2rem;
     padding-bottom: 3rem;
+    max-width: 1250px;
 }
 
-[data-testid="stSidebar"] {
+/* Sidebar */
+section[data-testid="stSidebar"] {
     background: #10263D;
 }
 
-[data-testid="stSidebar"] * {
-    color: white;
+section[data-testid="stSidebar"] * {
+    color: #FFFFFF !important;
 }
 
+section[data-testid="stSidebar"] .stRadio label {
+    padding: 9px 10px;
+    border-radius: 8px;
+}
+
+/* Brand */
 .brand {
     font-family: 'Manrope', sans-serif;
-    font-size: 28px;
+    font-size: 27px;
     font-weight: 800;
-    letter-spacing: 2px;
+    letter-spacing: 1px;
+    color: #FFFFFF;
+}
+
+.brand span {
+    color: #F2B544;
 }
 
 .brand-sub {
-    color: #B4C5D6;
+    color: #B9C8D8;
     font-size: 10px;
-    letter-spacing: 1.5px;
+    letter-spacing: 2px;
+    margin-top: -4px;
 }
 
+/* Hero */
 .hero {
-    background: linear-gradient(120deg,#10263D,#285273);
-    padding: 42px;
-    border-radius: 18px;
+    background: linear-gradient(120deg, #10263D 0%, #183F60 65%, #24577A 100%);
+    padding: 58px 48px;
+    border-radius: 22px;
+    color: white;
     margin-bottom: 28px;
+    border: 1px solid #284B68;
+}
+
+.hero-label {
+    color: #F2B544;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 18px;
 }
 
 .hero h1 {
+    font-family: 'Manrope', sans-serif;
+    font-size: clamp(34px, 5vw, 53px);
+    line-height: 1.15;
+    font-weight: 800;
     color: white;
-    font-family: 'Manrope',sans-serif;
-    font-size: 39px;
+    margin: 0 0 20px 0;
 }
 
 .hero p {
-    color: #D4E0EB;
+    color: #D5E1EB;
     font-size: 16px;
+    line-height: 1.8;
+    max-width: 650px;
+}
+
+/* Section headings */
+.section-title {
+    font-family: 'Manrope', sans-serif;
+    color: #10263D;
+    font-size: 25px;
+    font-weight: 800;
+    margin-top: 30px;
+    margin-bottom: 6px;
+}
+
+.section-subtitle {
+    color: #718096;
+    font-size: 14px;
+    margin-bottom: 22px;
+}
+
+/* Cards */
+.info-card {
+    background: #FFFFFF;
+    border: 1px solid #E5EAF0;
+    border-radius: 15px;
+    padding: 23px;
+    min-height: 170px;
+    box-shadow: 0 4px 15px rgba(16,38,61,0.035);
+}
+
+.info-card h3 {
+    color: #10263D;
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.info-card p {
+    color: #718096;
+    font-size: 13px;
     line-height: 1.7;
 }
 
-.section-title {
-    color: #17334F;
-    font-family: 'Manrope',sans-serif;
+.card-icon {
     font-size: 25px;
+    margin-bottom: 13px;
+}
+
+/* Statistics */
+.stat-card {
+    background: #FFFFFF;
+    border: 1px solid #E5EAF0;
+    border-radius: 13px;
+    padding: 20px;
+    text-align: center;
+}
+
+.stat-number {
+    color: #163E5D;
+    font-family: 'Manrope', sans-serif;
+    font-size: 29px;
     font-weight: 800;
 }
 
-.feature {
-    background: white;
-    border: 1px solid #E3EAF1;
-    border-radius: 14px;
+.stat-label {
+    color: #7A8795;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+/* Service result */
+.service-card {
+    background: #FFFFFF;
+    border: 1px solid #E3E9EF;
+    border-left: 4px solid #D9A441;
     padding: 22px;
-    min-height: 145px;
+    border-radius: 12px;
+    margin-bottom: 15px;
 }
 
-.feature h3 {
-    color: #17334F;
-    font-size: 17px;
+.service-card h3 {
+    color: #10263D;
+    font-size: 18px;
+    margin-bottom: 8px;
 }
 
-.feature p {
-    color: #718096;
+.service-card p {
+    color: #637386;
     font-size: 13px;
+    line-height: 1.7;
 }
 
-.stButton > button {
-    background: #D99136;
-    color: white;
+.tag {
+    display: inline-block;
+    background: #EDF3F8;
+    color: #24577A;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+/* Buttons */
+.stButton > button,
+.stLinkButton > a {
+    background: #173F5F;
+    color: white !important;
     border: none;
     border-radius: 9px;
-    font-weight: 700;
-    min-height: 43px;
+    font-weight: 600;
+    padding: 10px 18px;
 }
 
-.stButton > button:hover {
-    background: #BD7624;
-    color: white;
+.stButton > button:hover,
+.stLinkButton > a:hover {
+    background: #245D83;
+    border-color: #245D83;
 }
 
+/* Footer */
 .footer {
-    border-top: 1px solid #E0E7EF;
-    padding-top: 20px;
+    border-top: 1px solid #E1E7ED;
+    padding-top: 22px;
+    margin-top: 50px;
     text-align: center;
-    color: #8190A1;
+    color: #8A97A5;
     font-size: 12px;
-    margin-top: 40px;
+}
+
+div[data-testid="stForm"] {
+    background: #FFFFFF;
+    padding: 24px;
+    border: 1px solid #E5EAF0;
+    border-radius: 15px;
 }
 </style>
 """, unsafe_allow_html=True)
 
 
-# ==========================================
-# STATES AND UNION TERRITORIES
-# ==========================================
+# ---------------- DATA ----------------
 
-states = [
-    "Andhra Pradesh", "Arunachal Pradesh", "Assam",
-    "Bihar", "Chhattisgarh", "Goa", "Gujarat",
-    "Haryana", "Himachal Pradesh", "Jharkhand",
-    "Karnataka", "Kerala", "Madhya Pradesh",
-    "Maharashtra", "Manipur", "Meghalaya", "Mizoram",
-    "Nagaland", "Odisha", "Punjab", "Rajasthan",
+STATES = [
+    "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
+    "Chhattisgarh", "Goa", "Gujarat", "Haryana",
+    "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala",
+    "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
+    "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan",
     "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
-    "Uttar Pradesh", "Uttarakhand", "West Bengal"
-]
-
-union_territories = [
-    "Andaman and Nicobar Islands",
-    "Chandigarh",
+    "Uttar Pradesh", "Uttarakhand", "West Bengal",
+    "Andaman and Nicobar Islands", "Chandigarh",
     "Dadra and Nagar Haveli and Daman and Diu",
-    "Delhi",
-    "Jammu and Kashmir",
-    "Ladakh",
-    "Lakshadweep",
-    "Puducherry"
+    "Delhi", "Jammu and Kashmir", "Ladakh",
+    "Lakshadweep", "Puducherry"
 ]
 
-all_regions = states + union_territories
-
-
-# ==========================================
-# ISSUE CATEGORIES
-# ==========================================
-
-categories = [
+CATEGORIES = [
     "Electricity and Power",
     "Water Supply",
     "Roads and Infrastructure",
@@ -200,431 +299,414 @@ categories = [
 ]
 
 
-# ==========================================
-# LOAD GOVERNMENT DATABASE
-# ==========================================
-
-DATABASE_FILE = Path(__file__).parent / "government_services.csv"
-
-
 @st.cache_data
-def load_services():
+def load_database():
+    file_path = Path(__file__).parent / "government_services.csv"
 
-    if not DATABASE_FILE.exists():
-        return pd.DataFrame()
+    if not file_path.exists():
+        return None, "government_services.csv was not found."
 
     try:
-        df = pd.read_csv(DATABASE_FILE)
+        df = pd.read_csv(file_path)
         df.columns = df.columns.str.strip().str.lower()
 
-        required_columns = [
+        required = [
             "scope", "state", "category", "keywords",
             "department", "service_name", "official_url",
             "instructions", "source_url", "last_verified",
             "verification_status"
         ]
 
-        for column in required_columns:
-            if column not in df.columns:
-                raise ValueError(
-                    f"Missing column in CSV: {column}"
-                )
+        missing = [column for column in required if column not in df.columns]
 
-        df = df.fillna("")
+        if missing:
+            return None, "Missing CSV columns: " + ", ".join(missing)
 
-        return df
+        return df.fillna(""), None
 
     except Exception as error:
-        st.error(f"Database loading error: {error}")
+        return None, str(error)
+
+
+database, database_error = load_database()
+
+
+# ---------------- SEARCH FUNCTION ----------------
+
+def search_services(issue, category, state):
+
+    if database is None:
         return pd.DataFrame()
-
-
-services = load_services()
-
-
-# ==========================================
-# SEARCH FUNCTION
-# ==========================================
-
-def search_services(issue, selected_category, selected_state):
-
-    if services.empty:
-        return pd.DataFrame()
-
-    issue = issue.lower().strip()
 
     matches = []
 
-    for _, service in services.iterrows():
+    issue_words = issue.lower().split()
 
+    for _, row in database.iterrows():
+
+        scope = str(row["scope"]).strip().upper()
+        row_state = str(row["state"]).strip().lower()
+
+        if scope == "STATE" and row_state != state.lower():
+            continue
+
+        if scope not in ["STATE", "NATIONAL"]:
+            continue
+
+        row_category = str(row["category"]).strip().lower()
         keywords = [
             word.strip().lower()
-            for word in str(service["keywords"]).split(";")
+            for word in str(row["keywords"]).split(";")
             if word.strip()
         ]
 
         category_match = (
-            str(service["category"]).strip().lower()
-            == selected_category.strip().lower()
+            category.lower() == row_category
+            or category.lower() in row_category
         )
 
         keyword_match = any(
-            keyword in issue for keyword in keywords
+            keyword in issue.lower()
+            for keyword in keywords
         )
 
-        if not category_match and not keyword_match:
-            continue
+        if category_match or keyword_match:
+            matches.append(row)
 
-        scope = str(service["scope"]).strip().upper()
-        service_state = str(service["state"]).strip().lower()
-
-        is_national = scope == "NATIONAL"
-
-        is_state_match = (
-            scope == "STATE"
-            and service_state == selected_state.lower()
-        )
-
-        if is_national or is_state_match:
-            matches.append(service)
-
-    if not matches:
-        return pd.DataFrame()
-
-    return pd.DataFrame(matches).drop_duplicates(
-        subset=["service_name", "official_url"]
-    )
+    return pd.DataFrame(matches)
 
 
-# ==========================================
-# SIDEBAR
-# ==========================================
+# ---------------- SIDEBAR ----------------
 
 with st.sidebar:
 
-    st.markdown(
-        '<div class="brand">CITINEXA</div>',
-        unsafe_allow_html=True
-    )
+    st.markdown("""
+    <div style="padding: 12px 5px 28px 5px;">
+        <div class="brand">CITI<span>NEXA</span></div>
+        <div class="brand-sub">CITIZEN SERVICE INTELLIGENCE</div>
+    </div>
+    """, unsafe_allow_html=True)
 
-    st.markdown(
-        '<div class="brand-sub">CITIZEN SERVICE INTELLIGENCE</div>',
-        unsafe_allow_html=True
-    )
+    st.markdown("---")
 
-    st.divider()
+    st.markdown("### NAVIGATION")
 
     page = st.radio(
-        "NAVIGATION",
+        "Navigate",
         [
             "Home",
             "Find a Service",
             "Explore Categories",
-            "About"
-        ]
+            "About CITINEXA"
+        ],
+        label_visibility="collapsed"
     )
 
-    st.divider()
+    st.markdown("---")
 
-    st.caption("INDIA-WIDE COVERAGE")
-    st.write("28 States")
-    st.write("8 Union Territories")
+    st.markdown("### PLATFORM COVERAGE")
+    st.markdown("**28 States + 8 Union Territories**")
+    st.caption("India-wide service discovery")
 
-    st.divider()
-
-    if not services.empty:
-        st.caption(f"{len(services)} database records loaded")
+    if database is not None:
+        st.markdown(f"**{len(database)} database records**")
     else:
-        st.caption("Database not loaded")
+        st.markdown("Database unavailable")
+
+    st.markdown("---")
+    st.caption("Connecting Citizens. Simplifying Services.")
 
 
-# ==========================================
-# HERO
-# ==========================================
-
-st.markdown("""
-<div class="hero">
-    <div style="color:#F0B45D;font-size:11px;
-    letter-spacing:2px;font-weight:700;">
-        ONE PLATFORM. INDIA-WIDE SERVICE DISCOVERY.
-    </div>
-
-    <h1>Your concern.<br>The right direction.</h1>
-
-    <p>
-        Discover public services, explore official government
-        portals and understand where to begin.
-        CITINEXA helps connect citizens with the right information.
-    </p>
-</div>
-""", unsafe_allow_html=True)
-
-
-# ==========================================
-# HOME PAGE
-# ==========================================
+# ---------------- HOME PAGE ----------------
 
 if page == "Home":
 
-    st.markdown(
-        '<div class="section-title">Your citizen service workspace</div>',
-        unsafe_allow_html=True
-    )
+    st.markdown("""
+    <div class="hero">
+        <div class="hero-label">INDIA-WIDE SERVICE DISCOVERY PLATFORM</div>
+        <h1>Your concern.<br>The right direction.</h1>
+        <p>
+            Discover public services, explore official government
+            portals and understand where to begin.
+            CITINEXA connects citizens with useful government
+            service information in one place.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
 
-    st.write("Navigate public services through one simple platform.")
-
+    # Statistics
     c1, c2, c3 = st.columns(3)
 
     with c1:
         st.markdown("""
-        <div class="feature">
-            <h3>01 | Discover</h3>
-            <p>Explore services for different citizen issues.</p>
+        <div class="stat-card">
+            <div class="stat-number">36</div>
+            <div class="stat-label">STATES AND UNION TERRITORIES</div>
         </div>
         """, unsafe_allow_html=True)
 
     with c2:
         st.markdown("""
-        <div class="feature">
-            <h3>02 | Identify</h3>
-            <p>Find potentially relevant services for your location.</p>
+        <div class="stat-card">
+            <div class="stat-number">37+</div>
+            <div class="stat-label">SERVICE CATEGORIES</div>
         </div>
         """, unsafe_allow_html=True)
 
     with c3:
-        st.markdown("""
-        <div class="feature">
-            <h3>03 | Connect</h3>
-            <p>Continue to official government service websites.</p>
+        count = len(database) if database is not None else 0
+        st.markdown(f"""
+        <div class="stat-card">
+            <div class="stat-number">{count}</div>
+            <div class="stat-label">DATABASE RECORDS</div>
         </div>
         """, unsafe_allow_html=True)
 
-    st.write("")
+    st.markdown('<div class="section-title">What can CITINEXA help you with?</div>',
+                unsafe_allow_html=True)
 
-    st.markdown("### Start here")
+    st.markdown('<div class="section-subtitle">Explore common citizen service areas.</div>',
+                unsafe_allow_html=True)
 
-    st.write(
-        "Tell us about your problem and explore relevant services."
-    )
+    cards = [
+        ("⚡", "Electricity & Utilities", "Find information about electricity, water supply and utility services."),
+        ("🎓", "Education & Scholarships", "Explore education services, scholarship information and student support."),
+        ("🛡️", "Safety & Cybercrime", "Find official information about cybercrime reporting and public safety."),
+        ("🏛️", "Government Services", "Discover public services, government departments and official portals."),
+        ("🌾", "Agriculture & Welfare", "Explore agricultural services, crop insurance and welfare schemes."),
+        ("🚆", "Transport & Railways", "Find railway, public transport and travel-related service information.")
+    ]
 
-    if st.button("Find a Government Service →"):
+    columns = st.columns(3)
+
+    for i, (icon, title, description) in enumerate(cards):
+        with columns[i % 3]:
+            st.markdown(f"""
+            <div class="info-card">
+                <div class="card-icon">{icon}</div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+            </div>
+            """, unsafe_allow_html=True)
+
+    st.markdown('<div class="section-title">Start your search</div>',
+                unsafe_allow_html=True)
+
+    st.write("Tell us what kind of government service you are looking for.")
+
+    if st.button("Find a Government Service →", type="primary"):
         st.session_state["page"] = "Find a Service"
         st.rerun()
 
-    st.divider()
-
-    st.markdown("### Government service directories")
-
-    st.link_button(
-        "National Portal – Government Services",
-        "https://www.india.gov.in/services"
-    )
-
-    st.link_button(
-        "State and UT Services",
-        "https://www.india.gov.in/services/state"
-    )
+    st.markdown("""
+    <div class="footer">
+        CITINEXA · Citizen Service Intelligence Platform<br>
+        Connecting Citizens. Simplifying Services.
+    </div>
+    """, unsafe_allow_html=True)
 
 
-# ==========================================
-# FIND A SERVICE
-# ==========================================
+# ---------------- FIND A SERVICE ----------------
 
-if page == "Find a Service" or st.session_state.get("page") == "Find a Service":
+elif page == "Find a Service":
 
-    st.session_state["page"] = ""
+    st.markdown('<div class="section-title">Find a Government Service</div>',
+                unsafe_allow_html=True)
 
-    st.markdown(
-        '<div class="section-title">Find the right government service</div>',
-        unsafe_allow_html=True
-    )
+    st.markdown("""
+    <div class="section-subtitle">
+        Describe your concern and select your location to discover
+        relevant government service information.
+    </div>
+    """, unsafe_allow_html=True)
 
-    st.write(
-        "Choose your location and issue category. "
-        "Then explain your problem in simple words."
-    )
+    with st.form("service_search"):
 
-    with st.form("citizen_form"):
+        col1, col2 = st.columns(2)
 
-        state = st.selectbox(
-            "Select your State / Union Territory",
-            all_regions
-        )
+        with col1:
+            state = st.selectbox(
+                "Select your State / Union Territory",
+                STATES
+            )
 
-        district = st.text_input(
-            "District / City",
-            placeholder="Example: Pune, Nagpur, Jaipur"
-        )
+        with col2:
+            district = st.text_input(
+                "District / City",
+                placeholder="Example: Pune"
+            )
 
         category = st.selectbox(
             "Select issue category",
-            categories
+            CATEGORIES
         )
 
         issue = st.text_area(
-            "Describe your problem",
-            placeholder="Example: My electricity bill is incorrect...",
-            height=130
+            "Describe your concern",
+            placeholder="Example: I have not received my scholarship amount...",
+            height=120
         )
 
         submitted = st.form_submit_button(
-            "Search Government Services →",
-            use_container_width=True
+            "Search Government Services",
+            type="primary",
+            width="stretch"
         )
 
     if submitted:
 
-        if not issue.strip():
-            st.warning("Please describe your problem.")
+        if database is None:
+            st.error(database_error)
+
+        elif not issue.strip() and category == "Other / Not Listed":
+            st.warning("Please describe your concern or select a specific category.")
 
         else:
+            results = search_services(issue, category, state)
 
-            results = search_services(
-                issue,
-                category,
-                state
-            )
+            st.markdown("---")
+            st.markdown("### Search Results")
 
-            st.divider()
+            if results.empty:
 
-            st.markdown("### Search summary")
+                st.warning(
+                    "No matching service was found in the current database. "
+                    "This does not mean that no government service exists for your issue."
+                )
 
-            st.write("**State / UT:**", state)
-
-            if district.strip():
-                st.write("**District / City:**", district)
-
-            st.write("**Issue category:**", category)
-
-            st.markdown("### Potentially relevant services")
-
-            if not results.empty:
-
-                for _, service in results.iterrows():
-
-                    with st.container(border=True):
-
-                        st.markdown(
-                            f"### {service['service_name']}"
-                        )
-
-                        st.caption(
-                            f"{service['department']} | "
-                            f"{service['category']}"
-                        )
-
-                        st.write(service["instructions"])
-
-                        st.link_button(
-                            "Visit Official Website ↗",
-                            service["official_url"],
-                            width="stretch"
-                        )
-
-                        st.caption(
-                            f"Source: {service['source_url']}"
-                        )
-
-                        st.caption(
-                            f"Last verification field: "
-                            f"{service['last_verified']} | "
-                            f"Status: {service['verification_status']}"
-                        )
+                st.markdown("**You can also explore these official directories:**")
+                st.link_button(
+                    "India Government Services",
+                    "https://www.india.gov.in/services"
+                )
+                st.link_button(
+                    "State Government Services",
+                    "https://www.india.gov.in/services/state"
+                )
 
             else:
 
-                st.warning(
-                    "No matching record was found in our current database."
+                st.success(f"{len(results)} possible service record(s) found.")
+
+                st.info(
+                    "These are database suggestions, not confirmed complaint "
+                    "routes. Check the responsible authority and portal before proceeding."
                 )
 
-            st.markdown("### Explore your state's government services")
+                for _, row in results.iterrows():
 
-            st.write(
-                "The National Portal provides a starting point for "
-                "finding services offered by states and Union Territories."
-            )
+                    service_name = escape(str(row["service_name"]))
+                    department = escape(str(row["department"]))
+                    instructions = escape(str(row["instructions"]))
+                    status = escape(str(row["verification_status"]))
+                    verified = escape(str(row["last_verified"]))
+                    service_url = str(row["official_url"]).strip()
+                    source_url = str(row["source_url"]).strip()
 
-            st.link_button(
-                "Open State / UT Government Service Directory ↗",
-                "https://www.india.gov.in/services/state",
-                width="stretch"
-            )
+                    st.markdown(f"""
+                    <div class="service-card">
+                        <div class="tag">{status}</div>
+                        <h3>{service_name}</h3>
+                        <p><b>Department:</b> {department}</p>
+                        <p><b>What to do:</b> {instructions}</p>
+                        <p><b>Last verified:</b> {verified or "Not specified"}</p>
+                    </div>
+                    """, unsafe_allow_html=True)
 
-            st.link_button(
-                "Explore eligible Central Government Grievances",
-                "https://pgportal.gov.in/",
-                width="stretch"
-            )
+                    parsed = urlparse(service_url)
 
-            st.info(
-                "Recommendations are preliminary. Confirm the "
-                "responsible authority, eligibility and jurisdiction "
-                "on the official website before submitting information."
-            )
+                    if parsed.scheme in ("http", "https") and parsed.netloc:
+                        st.link_button("Visit Official Service Portal ↗", service_url)
 
+                    parsed_source = urlparse(source_url)
 
-# ==========================================
-# EXPLORE CATEGORIES
-# ==========================================
+                    if parsed_source.scheme in ("http", "https") and parsed_source.netloc:
+                        st.markdown(f"[View source information]({source_url})")
 
-if page == "Explore Categories":
-
-    st.markdown(
-        '<div class="section-title">Explore issue categories</div>',
-        unsafe_allow_html=True
-    )
-
-    st.write("Browse the issues covered by the platform.")
-
-    for category in categories:
-
-        with st.expander(category):
-            st.write(
-                "Select this category in Find a Service "
-                "to search the current government directory."
-            )
+                    st.markdown("")
 
 
-# ==========================================
-# ABOUT
-# ==========================================
+# ---------------- EXPLORE CATEGORIES ----------------
 
-if page == "About":
+elif page == "Explore Categories":
 
-    st.markdown("## About CITINEXA")
-
-    st.write("""
-    CITINEXA is an independent citizen-service discovery
-    platform designed to simplify access to public-service information.
-
-    Our goal is to help people identify relevant departments,
-    discover official portals and understand where to begin.
-    """)
-
-    st.markdown("### Our principles")
+    st.markdown('<div class="section-title">Explore Service Categories</div>',
+                unsafe_allow_html=True)
 
     st.markdown("""
-    - Reliable official information.
-    - Clear explanations.
-    - State-aware service discovery.
-    - Privacy-conscious design.
-    - Accessible citizen guidance.
+    <div class="section-subtitle">
+        Explore different areas of public services and government assistance.
+    </div>
+    """, unsafe_allow_html=True)
+
+    columns = st.columns(3)
+
+    for i, category in enumerate(CATEGORIES):
+
+        with columns[i % 3]:
+            st.markdown(f"""
+            <div class="info-card" style="min-height:95px; margin-bottom:15px;">
+                <h3>{escape(category)}</h3>
+                <p>Explore related government service information.</p>
+            </div>
+            """, unsafe_allow_html=True)
+
+
+# ---------------- ABOUT PAGE ----------------
+
+elif page == "About CITINEXA":
+
+    st.markdown('<div class="section-title">About CITINEXA</div>',
+                unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="hero">
+        <div class="hero-label">ABOUT THE PLATFORM</div>
+        <h1>Government information.<br>Made easier to discover.</h1>
+        <p>
+            CITINEXA is a citizen-focused service discovery platform
+            designed to help people find relevant government service
+            information and official portals.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("### Our Mission")
+
+    st.write("""
+    To simplify the process of discovering public services by bringing
+    useful government information, department details and official
+    service links together in one accessible platform.
     """)
 
-    st.warning(
-        "CITINEXA is an independent project. It is not an official "
-        "government website or government-affiliated service."
-    )
+    st.markdown("### Core Features")
+
+    st.markdown("""
+    - State and Union Territory selection.
+    - Citizen issue and service category discovery.
+    - Government department information.
+    - Official portal links.
+    - Service instructions and information.
+    - Expandable database for future state-wise coverage.
+    """)
+
+    st.markdown("### Important Information")
+
+    st.warning("""
+    CITINEXA is an independent information-discovery project.
+    It is not an official government website and does not represent
+    any government department. Service records and links must be
+    independently checked with the responsible authority.
+    CITINEXA does not submit complaints on behalf of citizens.
+    """)
 
 
-# ==========================================
-# FOOTER
-# ==========================================
+# ---------------- FOOTER ----------------
 
 st.markdown("""
 <div class="footer">
-    <b>CITINEXA</b><br>
-    Connecting Citizens. Simplifying Services.<br><br>
-    Independent Citizen Service Intelligence Platform.
+    <b style="color:#173F5F;">CITINEXA</b><br>
+    Citizen Service Intelligence Platform<br>
+    Connecting Citizens. Simplifying Services. | India
 </div>
 """, unsafe_allow_html=True)
